@@ -3,14 +3,11 @@ namespace src;
 public class GachaService
 {
     private readonly Dictionary<string, decimal> _rateTable;
-    private readonly int _pityThreshold;
-
-    private int  _pullCount;
-    private bool _isGuaranteed;
 
     private readonly IInventoryRepository   _inventory;
     private readonly IPullHistoryRepository _historyRepo;
     private readonly INotificationService   _notification;
+    private readonly PityProgress _pityProgress;
 
     public GachaService(
         Dictionary<string, decimal> rateTable,
@@ -20,7 +17,7 @@ public class GachaService
         INotificationService notification)
     {
         _rateTable    = rateTable;
-        _pityThreshold = pityThreshold;
+        _pityProgress = new PityProgress(pityThreshold);
         _inventory    = inventory;
         _historyRepo  = historyRepo;
         _notification = notification;
@@ -28,12 +25,12 @@ public class GachaService
 
     public PullResult Pull(string playerId)
     {
-        var isPity = CheckPityCondition();
+        var isPity = _pityProgress.CheckCondition();
         var item   = isPity ? GetGuaranteedItem() : SelectItemByRate();
         var result = new PullResult(item, isPity);
 
-        IncrementPityCounter();
-        if (isPity) ResetPityCounter();
+        _pityProgress.Increment();
+        if (isPity) _pityProgress.Reset();
 
         DeductInventory(item.Id);
         RecordHistory(playerId, result);
@@ -41,6 +38,8 @@ public class GachaService
 
         return result;
     }
+    
+    public int GetPityProgress(string playerId) => _pityProgress.PullCount;
 
     private Item SelectItemByRate()
     {
@@ -59,18 +58,6 @@ public class GachaService
     private Item GetGuaranteedItem()
         => new Item { Id = "guaranteed_rare", Name = "Guaranteed Rare", IsRare = true };
 
-    private bool CheckPityCondition()
-        => _pullCount >= _pityThreshold || _isGuaranteed;
-
-    private void IncrementPityCounter() => _pullCount++;
-
-    private void ResetPityCounter()
-    {
-        _pullCount     = 0;
-        _isGuaranteed  = false;
-    }
-
-    public int GetPityProgress(string playerId) => _pullCount;
 
     private void DeductInventory(string itemId) => _inventory.Deduct(itemId);
 
