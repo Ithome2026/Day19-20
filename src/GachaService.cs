@@ -25,12 +25,9 @@ public class GachaService
 
     public PullResult Pull(string playerId)
     {
-        var isPity = _pityProgress.CheckCondition();
+        var isPity = _pityProgress.ResolvePull();
         var item   = isPity ? GetGuaranteedItem() : SelectItemByRate();
         var result = new PullResult(item, isPity);
-
-        _pityProgress.Increment();
-        if (isPity) _pityProgress.Reset();
 
         DeductInventory(item.Id);
         RecordHistory(playerId, result);

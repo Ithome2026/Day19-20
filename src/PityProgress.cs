@@ -10,13 +10,22 @@ public class PityProgress
     {
         _threshold = threshold;
     }
+    
+    public bool ResolvePull()
+    {
+        var isPity = CheckCondition();
+        Increment();
+        if (isPity) Reset();
+        
+        return isPity;
+    }
 
-    public bool CheckCondition()
+    private bool CheckCondition()
         => PullCount >= _threshold || _isGuaranteed;
 
-    public void Increment() => PullCount++;
+    private void Increment() => PullCount++;
 
-    public void Reset()
+    private void Reset()
     {
         PullCount     = 0;
         _isGuaranteed  = false;
